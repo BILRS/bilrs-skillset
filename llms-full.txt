@@ -1,0 +1,318 @@
+# BILRS integration reference (full)
+
+Version: 2.1
+Base URL: https://api.bilrs.com
+Support: support@bilrs.com
+Developer Portal: https://bilrs.notion.site/
+
+This single file contains everything an engineer or an AI coding agent needs to
+integrate BILRS. If you are a coding agent, also read
+https://bilrs.com/agents.txt for the behaviour rules.
+
+--------------------------------------------------------------------------------
+## 1. What BILRS is
+--------------------------------------------------------------------------------
+BILRS is one REST/JSON API that reaches thousands of billers and recharge products
+across many countries: utilities, telecom top-ups, PINs and gift cards, and more.
+You integrate once and gain access to the whole catalog. BILRS routes each request
+to the correct biller and returns a normalized result.
+
+--------------------------------------------------------------------------------
+## 2. Conventions you must know first
+--------------------------------------------------------------------------------
+- RPC style over HTTP: every endpoint uses POST, including catalog reads. There are
+  no GET endpoints.
+- All parameters, including filters and pagination, go in the JSON request body.
+- Two layers of status:
+  - Transport: standard HTTP codes (200, 401, 500) describe the connection.
+  - Business: the JSON field `ResponseCode` describes the actual outcome. Always
+    check `ResponseCode == "00"` for success. HTTP can be 200 while the business
+    result is an error (for example "06" invalid SKU).
+- Content type is `application/json` in and out.
+
+--------------------------------------------------------------------------------
+## 3. Authentication
+--------------------------------------------------------------------------------
+Send a bearer token on every request:
+
+    Authorization: Bearer <your-token>
+
+- Sandbox and live are separate tokens. The token itself determines the environment.
+- Keep tokens server-side. Never embed a token in browser code or a mobile binary,
+  and never commit it to git. Load it from an environment variable such as
+  BILRS_SANDBOX_TOKEN or BILRS_LIVE_TOKEN.
+- Live requests are additionally restricted by IP whitelist. Live calls must
+  originate from your whitelisted servers. Sandbox has no IP restriction.
+
+Auth errors return `ResponseCode` "01".
+
+--------------------------------------------------------------------------------
+## 4. Environments
+--------------------------------------------------------------------------------
+- Sandbox: for development and the Test Cases. No IP whitelist. Use it for everything
+  until you are ready to go live.
+- Live: real money movement. Requires the live token and an IP whitelist entry for
+  each server that will call BILRS.
+- Build and test the full four-call lifecycle in sandbox before requesting live.
+
+--------------------------------------------------------------------------------
+## 5. Pagination
+--------------------------------------------------------------------------------
+Catalog responses can be large.
+- Send `Page` and `PageSize` in the JSON body.
+- Default `PageSize` is 50. Maximum is 1000.
+- Read `TotalPages` in the response and loop until you have fetched every page.
+Pagination is required for the catalog endpoints. Without it you cannot load the
+whole catalog.
+
+--------------------------------------------------------------------------------
+## 6. Identifiers
+--------------------------------------------------------------------------------
+- EntityTransactionID: you generate this (a UUID is ideal). Required on amountdue and
+  processpayment. Store it. For inquiries a unique value is strongly recommended so
+  logs are traceable.
+- TransactionID: BILRS generates this and returns it. Store it next to your
+  EntityTransactionID for reconciliation and support tickets.
+- EntityCustomerID: your own reference for the paying customer (optional but useful).
+- BillerID, SKU, Inputs: identify the biller, the product, and the account details.
+
+--------------------------------------------------------------------------------
+## 7. Endpoints
+--------------------------------------------------------------------------------
+All are POST with a JSON body. Confirm the exact host and any biller-specific field
+names from your onboarding email, the API Reference, and the Postman Collection.
+
+Catalog and reference (read):
+- POST /v2.1/billercatalog     Active billers, optionally with sample bills.
+                               Body: { Country?, BillerType?, Page, PageSize }
+- POST /v2.1/skucatalog        SKUs (products, price tiers) for billers.
+                               Body: { BillerID?, Page, PageSize }
+- POST /v2.1/iocatalog         Required Inputs per SKU. Read this to know what to
+  (or /v2/iocatalog)           collect from the user. Body: { SKU }
+- POST /v2.1/countrycatalog    Country and currency metadata.
+- POST /v2/dailyfxrate         Daily FX rates for currency conversion.
+- POST /v2/mobilecarrierlookup Resolve a phone number to its carrier/biller.
+- POST /v2/echo                Connectivity check and CatalogVersion.
+- POST /v2/ping                Liveness check.
+
+Transactional:
+- POST /v2/amountdue           Inquire a bill / amount due.
+                               Body: { BillerID, SKU, Inputs, EntityCustomerID?,
+                               EntityTransactionID }
+- POST /v2/processpayment      Make the payment.
+                               Body: { BillerID, SKU, Inputs, Amount,
+                               EntityCustomerID?, EntityTransactionID }
+- POST /v2/verifypaymentstatus Confirm the final status of a payment.
+                               Body: { EntityTransactionID }
+- POST /v2/balance             Your wallet balance and available credit.
+
+Notifications (BILRS calls you): see section 10 (Webhooks).
+
+--------------------------------------------------------------------------------
+## 8. The payment lifecycle (four calls)
+--------------------------------------------------------------------------------
+Step 1. Discover with the catalogs.
+    Fetch billercatalog, skucatalog, and iocatalog. iocatalog tells you the exact
+    Inputs a SKU needs (for example account number and a reference). Cache these.
+
+Step 2. amountdue (inquiry).
+    Request:
+    {
+      "BillerID": "484000000000265",
+      "SKU": "00000000000000000001",
+      "Inputs": "050675935|52356",
+      "EntityCustomerID": "cust_885903_ref",
+      "EntityTransactionID": "a1b2c3d4-e5f6-7890-1234-56789abcdef0"
+    }
+    The response includes the amount due and a reference you reuse in step 3.
+
+Step 3. processpayment.
+    Request (note Inputs carries the reference returned by amountdue):
+    {
+      "BillerID": "484000000000265",
+      "SKU": "00000000000000000001",
+      "Inputs": "98542562|f81b9a45-b50a-4d4b-bba7-445f048b4caf",
+      "EntityCustomerID": "cust_885903_ref",
+      "EntityTransactionID": "b2c3d4e5-f6a7-8901-2345-67890abcdef1",
+      "Amount": "800.00"
+    }
+
+    Example success response for a PIN based recharge:
+    {
+      "ResponseCode": "00",
+      "ResponseMessage": "Process complete",
+      "ResponseDateTime": "2026-04-21 11:35:00",
+      "ConfirmationNumber": "88776655",
+      "TicketCaption": "{\"pins\":[{\"pinNumber\":\"2166129016321531\",\"controlNumber\":\"0000003117736890\",\"expirationDate\":null}],\"instructions\":\"How to redeem...\"}",
+      "TransactionID": "2a342e2a-fae8-11ef-86e8-ab17b601f91b",
+      "EntityTransactionID": "b2c3d4e5-f6a7-8901-2345-67890abcdef1"
+    }
+
+Step 4. verifypaymentstatus (mandatory fallback).
+    Request:
+    { "EntityTransactionID": "b2c3d4e5-f6a7-8901-2345-67890abcdef1" }
+
+    Trigger it in three cases:
+    - Timeout: processpayment did not respond within your timeout (use 60 seconds).
+    - In progress: processpayment returned ResponseCode "10".
+    - Ambiguity: you lost connectivity or crashed before reading the response.
+    Do not rely only on the immediate processpayment response. Timeouts and
+    "in progress" states are normal in a distributed payment system.
+
+--------------------------------------------------------------------------------
+## 9. ResponseCode table
+--------------------------------------------------------------------------------
+00  Process complete            Transaction was processed successfully.
+01  Authentication error        The token in the request is invalid.
+02  Insufficient funds          Your wallet cannot cover the payment.
+03  Invalid biller              BillerID does not exist in the current catalog.
+04  Biller unavailable          The biller could not process the request.
+05  Request timeout             The biller did not respond.
+06  Invalid SKU                 SKU does not exist in the current catalog.
+07  Invalid reference           The Inputs are incorrect.
+08  Invalid amount              The Amount is incorrect.
+09  Duplicate transaction       Seen as a duplicate by BILRS or the biller.
+10  Transaction in progress     Not final yet. Poll verifypaymentstatus.
+11  Inquiry not available        The biller has no inquiry for this SKU.
+12  Past due not available       The biller does not accept past due payments here.
+13  Sender info incomplete       The sender information is incomplete.
+14  Error processing             BILRS could not process the transaction.
+15  Transaction not found        verifypaymentstatus found no such transaction.
+16  Payments exceeded            The account hit its max payments for the day.
+17  Account status invalid       The account is inactive or blocked.
+18  Amount out of range          Below the minimum or above the maximum allowed.
+19  Data not found               The search returned no records.
+20  Request format invalid       The request does not match the expected structure.
+
+--------------------------------------------------------------------------------
+## 10. Webhooks (BILRS calls your endpoint)
+--------------------------------------------------------------------------------
+BILRS can push asynchronous updates (payment status changes, bill notifications and
+reminders) to a URL you configure, so you do not have to poll. Configure a sandbox
+URL and a live URL separately in your portal.
+
+Security headers on every delivery:
+- X-Bilrs-Signature: hex-encoded HMAC-SHA256 over the canonical string
+      `${X-Bilrs-Timestamp}.${rawJsonBody}`
+- X-Bilrs-Timestamp: Unix epoch seconds at signing time. Reject any request whose
+  timestamp is more than 5 minutes old (replay protection).
+- X-Bilrs-Signature-Version: the signature layout version.
+
+Verification (Node.js):
+
+    const crypto = require("crypto");
+    function verifyBilrsWebhook(req, secret) {
+      const ts  = req.headers["x-bilrs-timestamp"];
+      const sig = req.headers["x-bilrs-signature"];
+      const raw = req.rawBody;                       // the exact bytes received
+      const expected = crypto.createHmac("sha256", secret)
+                             .update(`${ts}.${raw}`).digest("hex");
+      const a = Buffer.from(expected), b = Buffer.from(sig || "");
+      const signatureOk = a.length === b.length && crypto.timingSafeEqual(a, b);
+      const fresh = Math.abs(Date.now() / 1000 - Number(ts)) < 300;
+      return signatureOk && fresh;
+    }
+
+Delivery behaviour:
+- Respond with a 2xx status quickly. Do heavy work after acknowledging.
+- BILRS retries failed deliveries on a backoff schedule and opens a circuit breaker
+  after repeated failures, then resumes after a cooldown.
+- During migration, bearer-token webhook auth may still be accepted. Move to HMAC
+  verification as soon as you can.
+
+--------------------------------------------------------------------------------
+## 11. Catalog caching
+--------------------------------------------------------------------------------
+- Store a local copy of the Biller, SKU, and IO catalogs.
+- Check CatalogVersion daily via echo or billercatalog.
+- Trigger a full refresh only when the CatalogVersion string changes.
+Do not fetch the full catalog for every user transaction.
+
+--------------------------------------------------------------------------------
+## 12. PIN and gift-card display
+--------------------------------------------------------------------------------
+- For PIN products the TicketCaption must be shown to the user. It contains the code
+  and serial required for redemption.
+- If TicketCaption starts with `{`, parse it as JSON to extract each PIN number and
+  the redemption instructions for a clean UI.
+
+--------------------------------------------------------------------------------
+## 13. Mobile apps (Flutter, React Native)
+--------------------------------------------------------------------------------
+- Never put a BILRS token in the app. The app is easy to decompile, and live traffic
+  is IP-whitelisted to your servers anyway.
+- Architecture: app -> your backend (BFF) -> BILRS.
+  The app calls your backend. Your backend holds the token, calls BILRS, and verifies
+  webhooks. Push status to the device via FCM or APNs.
+- Build the input form for each biller from iocatalog, so you do not code a screen
+  per biller.
+
+--------------------------------------------------------------------------------
+## 14. Integration checklist
+--------------------------------------------------------------------------------
+[ ] Token loaded from an environment variable, server-side only.
+[ ] Every call checks ResponseCode, not just HTTP status.
+[ ] Unique EntityTransactionID generated for amountdue and processpayment, and stored
+    with the returned TransactionID.
+[ ] verifypaymentstatus wired for timeout and ResponseCode "10".
+[ ] Catalogs cached and refreshed by CatalogVersion.
+[ ] Webhook HMAC verified with a constant-time compare and a 5-minute freshness check.
+[ ] Mobile calls routed through your backend, not direct from the device.
+[ ] Full lifecycle passing in sandbox before requesting live and IP whitelisting.
+
+--------------------------------------------------------------------------------
+## 15. Sandbox test cases
+--------------------------------------------------------------------------------
+Use these known-good references to test the full lifecycle in sandbox. Each is a
+real biller/SKU/account that returns a successful amountdue (ResponseCode "00").
+SKU is "00000000000000000001" for all of these. Remember: EntityCustomerID is
+required on amountdue and processpayment, and processpayment "Inputs" is the
+"Output1" string returned by amountdue.
+
+Country  Biller                     BillerID           Inputs (account)  AmountDue
+Egypt    Vodafone Mobile Postpaid   818000000000106    201003649211      41.28
+Egypt    Vodafone Mobile Postpaid   818000000000106    201005310245      -154.17 (overpaid case)
+Egypt    Orange Mobile Postpaid     818000000000107    201274749126      128.98
+Egypt    Orange Mobile Postpaid     818000000000107    201285236428      69.84
+Egypt    Etisalat Mobile Postpaid   818000000000108    201110047240      551.70
+Egypt    Etisalat Mobile Postpaid   818000000000108    201110562859      92.45
+Egypt    TEgypt Mobile Postpaid     818000000000109    201510123456      657.08
+
+Worked example (amountdue): BillerID 818000000000106, SKU 00000000000000000001,
+Inputs "201003649211", plus your EntityCustomerID and a unique EntityTransactionID.
+The full test-reference set (successful, response-code, flag-combination, and mobile
+carrier lookup cases) is linked from the portal Test Cases page. Complete the test
+cases and email support@bilrs.com to be issued live keys.
+
+--------------------------------------------------------------------------------
+## 16. Tooling (CLI and MCP)
+--------------------------------------------------------------------------------
+Two optional tools drive this same lifecycle so you do not hand-write the HTTP calls.
+
+The bilrs CLI (npm `@bilrs/cli`), onboard from your terminal:
+
+    npm i -g @bilrs/cli          # or run ad hoc: npx @bilrs/cli <command>
+    bilrs login                  # paste your sandbox key (validated; stored chmod 600)
+    bilrs test                   # amountdue -> processpayment -> verify; expects RC "00"
+    bilrs scaffold               # writes a typed four-call client into your project
+
+  Other commands: `bilrs status`, `bilrs billers --country EGY` (country is the
+  3-letter ISO code; `--type` filters client-side), `bilrs skus <billerId>`,
+  `bilrs inputs <sku>`, `bilrs balance`, `bilrs logout`. The key is read from
+  `BILRS_SANDBOX_TOKEN` or `~/.bilrs/config.json` and never leaves your machine.
+
+The hosted MCP server, let your AI agent call the operations as tools:
+
+    claude mcp add --transport http bilrs https://integration.bilrs.workers.dev/mcp
+
+  Paste your sandbox key when prompted; the agent gets an opaque token, not your key.
+
+--------------------------------------------------------------------------------
+## 17. Links
+--------------------------------------------------------------------------------
+- Developer docs: https://developer.bilrs.com  (guides, testcases, API reference)
+- Developer portal (get your sandbox key): https://portal.bilrs.com
+- CLI (npm): https://www.npmjs.com/package/@bilrs/cli
+- MCP server (connect your AI agent): https://integration.bilrs.workers.dev/mcp
+- Legacy docs / Postman / Test Cases: https://bilrs.notion.site/
+- Support: support@bilrs.com

@@ -1,0 +1,28 @@
+# BILRS
+
+> BILRS is a single REST/JSON API to pay bills and buy recharges from thousands of billers across many countries. Remittance companies and financial institutions integrate once and reach every biller. Base URL: https://api.bilrs.com. Support: support@bilrs.com.
+
+Read this before writing any code:
+- Every endpoint is HTTP POST with a JSON body, including catalog reads.
+- Authenticate with `Authorization: Bearer <token>`. Sandbox and live tokens are separate.
+- The real result is the JSON field `ResponseCode` ("00" means success). HTTP is almost always 200.
+- The payment lifecycle is four calls: catalog, amountdue, processpayment, verifypaymentstatus.
+
+## For AI coding agents
+- [agents.txt](https://bilrs.com/agents.txt): the rules your coding agent should follow when integrating BILRS.
+- [llms-full.txt](https://bilrs.com/llms-full.txt): the complete integration reference, including sandbox test cases.
+- MCP server: connect your agent at https://integration.bilrs.workers.dev/mcp and paste your sandbox key.
+- CLI: `npm i -g @bilrs/cli`, then `bilrs login` and `bilrs test`. Onboards from the terminal and can scaffold a typed client (`bilrs scaffold`).
+
+## Documentation
+- [Developer docs](https://developer.bilrs.com): guides, test cases, API reference.
+- [Developer portal](https://portal.bilrs.com): log in and get your sandbox key.
+- [Legacy docs / Postman / Test Cases](https://bilrs.notion.site/)
+
+## Guides
+- [Design Best Practices](https://bilrs.notion.site/Design-Best-Practices-7fac641b6ace4788a8c4d90227340667)
+- [FAQs](https://bilrs.notion.site/FAQs-104178866b878026bbb7f62dde3aa64c)
+- [SDKs](https://bilrs.notion.site/SDKs-0b0ddfb978fb478c9e584eeea5878f77)
+
+## Support
+- Email: support@bilrs.com

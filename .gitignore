@@ -1,0 +1,9 @@
+# Never commit secrets or local cruft to this public repo.
+.env
+.env.*
+*.pem
+*.key
+*.p12
+secrets*
+.DS_Store
+node_modules/
