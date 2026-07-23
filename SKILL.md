@@ -1,6 +1,6 @@
 ---
 name: bilrs-integration
-description: Integrate the BILRS bill-payment API (pay bills, buy recharges from thousands of billers worldwide). Use when a project needs to add BILRS payments: the four-call lifecycle, bearer auth, webhooks, and sandbox test cases. Sandbox-only unless the user explicitly confirms live.
+description: "Integrate the BILRS bill-payment API (pay bills, buy recharges from thousands of billers worldwide). Use when a project needs BILRS payments, covering the four-call lifecycle, bearer auth, webhooks, and sandbox test cases. Sandbox-only unless the user explicitly confirms live."
 license: MIT
 ---
 
