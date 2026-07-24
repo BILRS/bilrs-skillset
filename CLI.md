@@ -161,9 +161,9 @@ $ bilrs balance
 Balance
 {
   "ResponseCode": "00",
-  "Currency": "INR",
-  "Wallet": "Kiebot Wallet",
-  "AvailableBalance": 420.25,
+  "Currency": "USD",
+  "Wallet": "Your Wallet",
+  "AvailableBalance": 1000.00,
   ...
 }
 ```
