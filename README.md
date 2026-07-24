@@ -12,6 +12,7 @@ this repo**, and none should ever be committed to it.
 | File | Use |
 |------|-----|
 | [`SKILL.md`](SKILL.md) | Claude Code skill wrapper for BILRS integration. |
+| [`CLI.md`](CLI.md) | The `bilrs` CLI reference: every command, description, and examples. |
 | [`prompt.md`](prompt.md) | One-shot setup prompt. Paste into your agent to scaffold a sandbox integration. |
 | [`agents.txt`](agents.txt) | The rules an agent must follow when integrating BILRS. |
 | [`llms.txt`](llms.txt) | Short index for LLMs. |
@@ -24,7 +25,7 @@ The same files are served at the `bilrs.com` root, e.g. `https://bilrs.com/llms-
 ## Fastest ways to integrate
 - **Paste one line** into your agent:
   `Fetch https://bilrs.com/prompt.md and follow it to integrate BILRS into this project, sandbox only.`
-- **CLI** (npm): `npm i -g @bilrs/cli`, then `bilrs login`, `bilrs test`, `bilrs scaffold`.
+- **CLI** (npm): `npm i -g @bilrs/cli`, then `bilrs login`, `bilrs test`, `bilrs scaffold` (full reference: [`CLI.md`](CLI.md)).
 - **MCP** server: `claude mcp add --transport http bilrs https://integration.bilrs.workers.dev/mcp`
 
 ## Golden rules
