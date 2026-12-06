@@ -76,8 +76,8 @@ reference is at https://bilrs.com/llms-full.txt.
 ## Faster path: the bilrs CLI
 - A published CLI (npm `@bilrs/cli`) drives the same lifecycle from the terminal.
 - Install and verify: `npm i -g @bilrs/cli` (or `npx @bilrs/cli`), then `bilrs login`
-  (paste the sandbox key) and `bilrs test` (runs amountdue -> processpayment ->
-  verify, expects ResponseCode "00").
+  (paste the sandbox key) and `bilrs test` (runs amountdue -> processpayment, and
+  verifypaymentstatus if the payment returns "10"; expects ResponseCode "00").
 - `bilrs scaffold` writes a typed four-call client into the project. Other commands:
   `bilrs billers --country EGY`, `bilrs skus <billerId>`, `bilrs inputs <sku>`,
   `bilrs balance`, `bilrs status`. It reads the key from BILRS_SANDBOX_TOKEN or
