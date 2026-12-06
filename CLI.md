@@ -31,7 +31,7 @@ backend (start from `bilrs scaffold`). Point at a different base with `BILRS_BAS
 |---------|--------------|
 | `login [--token <key>]` | Save and validate your sandbox key |
 | `status` | Show the active key (masked) and catalog version |
-| `test` | Run the sandbox lifecycle (amountdue → processpayment → verify) |
+| `test` | Run the sandbox lifecycle (amountdue → processpayment; verify if RC 10) |
 | `billers [--country <EGY>] [--type <t>] [--page <n>]` | List billers |
 | `skus <billerId> [--page <n>]` | List a biller's SKUs |
 | `inputs <sku>` | Show the exact inputs a SKU needs (iocatalog) |
@@ -75,7 +75,7 @@ API:    RC 00  catalog version 202607240200
 ### `bilrs test`
 
 Run the published sandbox test case end to end: `amountdue` → `processpayment` (with
-the `Output1` reference carried across) → `verify` on timeout / `RC 10`. Expects
+the `Output1` reference carried across) → `verifypaymentstatus` only if the payment returns `RC 10`. Expects
 `ResponseCode "00"`.
 
 ```console

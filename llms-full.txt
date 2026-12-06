@@ -298,7 +298,7 @@ The bilrs CLI (npm `@bilrs/cli`), onboard from your terminal:
 
     npm i -g @bilrs/cli          # or run ad hoc: npx @bilrs/cli <command>
     bilrs login                  # paste your sandbox key (validated; stored chmod 600)
-    bilrs test                   # amountdue -> processpayment -> verify; expects RC "00"
+    bilrs test                   # amountdue -> processpayment, expects RC "00"
     bilrs scaffold               # writes a typed four-call client into your project
 
   Other commands: `bilrs status`, `bilrs billers --country EGY` (country is the
