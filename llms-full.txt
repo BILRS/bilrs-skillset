@@ -110,6 +110,7 @@ Transactional:
 - POST /v2/verifypaymentstatus Confirm the final status of a payment.
                                Body: { EntityTransactionID }
 - POST /v2/balance             Your wallet balance and available credit.
+                               Body: { Currency } (exact 3-letter code)
 
 Notifications (BILRS calls you): see section 10 (Webhooks).
 
@@ -303,7 +304,7 @@ The bilrs CLI (npm `@bilrs/cli`), onboard from your terminal:
 
   Other commands: `bilrs status`, `bilrs billers --country EGY` (country is the
   3-letter ISO code; `--type` filters client-side), `bilrs skus <billerId>`,
-  `bilrs inputs <sku>`, `bilrs balance`, `bilrs logout`. The key is read from
+  `bilrs inputs <sku>`, `bilrs balance <currency>`, `bilrs logout`. The key is read from
   `BILRS_SANDBOX_TOKEN` or `~/.bilrs/config.json` and never leaves your machine.
 
 The hosted MCP server, let your AI agent call the operations as tools:

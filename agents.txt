@@ -80,7 +80,7 @@ reference is at https://bilrs.com/llms-full.txt.
   verifypaymentstatus if the payment returns "10"; expects ResponseCode "00").
 - `bilrs scaffold` writes a typed four-call client into the project. Other commands:
   `bilrs billers --country EGY`, `bilrs skus <billerId>`, `bilrs inputs <sku>`,
-  `bilrs balance`, `bilrs status`. It reads the key from BILRS_SANDBOX_TOKEN or
+  `bilrs balance <currency>`, `bilrs status`. It reads the key from BILRS_SANDBOX_TOKEN or
   ~/.bilrs/config.json and keeps it server-side.
 
 ## When unsure
