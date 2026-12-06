@@ -3,7 +3,8 @@
 Version: 2.1
 Base URL: https://api.bilrs.com
 Support: support@bilrs.com
-Developer Portal: https://bilrs.notion.site/
+Developer docs: https://developer.bilrs.com
+Developer portal (get your sandbox key): https://portal.bilrs.com
 
 This single file contains everything an engineer or an AI coding agent needs to
 integrate BILRS. If you are a coding agent, also read
@@ -73,7 +74,8 @@ whole catalog.
   logs are traceable.
 - TransactionID: BILRS generates this and returns it. Store it next to your
   EntityTransactionID for reconciliation and support tickets.
-- EntityCustomerID: your own reference for the paying customer (optional but useful).
+- EntityCustomerID: your own reference for the paying customer. Required on
+  processpayment. Send it on amountdue too: sandbox returns "14" without it.
 - BillerID, SKU, Inputs: identify the biller, the product, and the account details.
 
 --------------------------------------------------------------------------------
@@ -84,7 +86,10 @@ names from your onboarding email, the API Reference, and the Postman Collection.
 
 Catalog and reference (read):
 - POST /v2.1/billercatalog     Active billers, optionally with sample bills.
-                               Body: { Country?, BillerType?, Page, PageSize }
+                               Body: { CountryCode?, Page, PageSize }
+                               CountryCode is the 3-letter ISO code (EGY). A
+                               `Country` key is ignored. BillerType filtering
+                               works only if enabled on your account.
 - POST /v2.1/skucatalog        SKUs (products, price tiers) for billers.
                                Body: { BillerID?, Page, PageSize }
 - POST /v2.1/iocatalog         Required Inputs per SKU. Read this to know what to
@@ -97,11 +102,11 @@ Catalog and reference (read):
 
 Transactional:
 - POST /v2/amountdue           Inquire a bill / amount due.
-                               Body: { BillerID, SKU, Inputs, EntityCustomerID?,
+                               Body: { BillerID, SKU, Inputs, EntityCustomerID,
                                EntityTransactionID }
 - POST /v2/processpayment      Make the payment.
                                Body: { BillerID, SKU, Inputs, Amount,
-                               EntityCustomerID?, EntityTransactionID }
+                               EntityCustomerID, EntityTransactionID }
 - POST /v2/verifypaymentstatus Confirm the final status of a payment.
                                Body: { EntityTransactionID }
 - POST /v2/balance             Your wallet balance and available credit.
@@ -131,7 +136,7 @@ Step 3. processpayment.
     {
       "BillerID": "484000000000265",
       "SKU": "00000000000000000001",
-      "Inputs": "98542562|f81b9a45-b50a-4d4b-bba7-445f048b4caf",
+      "Inputs": "98542562|f81b9a45-b50a-4d4b-bba7-445f048b4caf|||||",
       "EntityCustomerID": "cust_885903_ref",
       "EntityTransactionID": "b2c3d4e5-f6a7-8901-2345-67890abcdef1",
       "Amount": "800.00"
@@ -225,7 +230,7 @@ Delivery behaviour:
 --------------------------------------------------------------------------------
 - Store a local copy of the Biller, SKU, and IO catalogs.
 - Check CatalogVersion daily via echo or billercatalog.
-- Trigger a full refresh only when the CatalogVersion string changes.
+- Trigger a full refresh only when the CatalogVersion string changes. (Do not parse it as a number or date; treat it as an opaque string and check for inequality, not greater-than).
 Do not fetch the full catalog for every user transaction.
 
 --------------------------------------------------------------------------------
@@ -314,5 +319,5 @@ The hosted MCP server, let your AI agent call the operations as tools:
 - Developer portal (get your sandbox key): https://portal.bilrs.com
 - CLI (npm): https://www.npmjs.com/package/@bilrs/cli
 - MCP server (connect your AI agent): https://integration.bilrs.workers.dev/mcp
-- Legacy docs / Postman / Test Cases: https://bilrs.notion.site/
+- Postman collection: https://developer.bilrs.com/postman
 - Support: support@bilrs.com

@@ -17,12 +17,11 @@ Read this before writing any code:
 ## Documentation
 - [Developer docs](https://developer.bilrs.com): guides, test cases, API reference.
 - [Developer portal](https://portal.bilrs.com): log in and get your sandbox key.
-- [Legacy docs / Postman / Test Cases](https://bilrs.notion.site/)
+- [Postman collection](https://developer.bilrs.com/postman)
 
 ## Guides
-- [Design Best Practices](https://bilrs.notion.site/Design-Best-Practices-7fac641b6ace4788a8c4d90227340667)
-- [FAQs](https://bilrs.notion.site/FAQs-104178866b878026bbb7f62dde3aa64c)
-- [SDKs](https://bilrs.notion.site/SDKs-0b0ddfb978fb478c9e584eeea5878f77)
+- [Design Best Practices](https://developer.bilrs.com/guides#flows)
+- [FAQs](https://developer.bilrs.com/guides#faq-general)
 
 ## Support
 - Email: support@bilrs.com
