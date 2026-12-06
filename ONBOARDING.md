@@ -36,7 +36,7 @@ bilrs test                   # runs the sandbox lifecycle, expects ResponseCode 
 bilrs scaffold               # writes a typed four-call client into your project
 ```
 More commands: `bilrs billers --country EGY`, `bilrs skus <billerId>`,
-`bilrs inputs <sku>`, `bilrs balance`, `bilrs status`. The key is read from
+`bilrs inputs <sku>`, `bilrs balance <currency>`, `bilrs status`. The key is read from
 `BILRS_SANDBOX_TOKEN` or `~/.bilrs/config.json` and stays on your machine.
 
 ### Option C, code it directly (any language)

@@ -35,7 +35,7 @@ backend (start from `bilrs scaffold`). Point at a different base with `BILRS_BAS
 | `billers [--country <EGY>] [--type <t>] [--page <n>]` | List billers |
 | `skus <billerId> [--page <n>]` | List a biller's SKUs |
 | `inputs <sku>` | Show the exact inputs a SKU needs (iocatalog) |
-| `balance [currency]` | Show wallet balance |
+| `balance <currency>` | Show one wallet's balance (3-letter code) |
 | `scaffold [--out <path>] [--force]` | Write a typed BILRS client into your project |
 | `logout` | Remove the stored key |
 | `help`, `--help`, `-h` | Show usage (also shown with no arguments) |
@@ -152,12 +152,12 @@ Inputs (page 1/72, 3577 total)
 ]
 ```
 
-### `bilrs balance [currency]`
+### `bilrs balance <currency>`
 
-Show your wallet balance. Pass an optional 3-letter currency; omit it for all wallets.
+Show the balance of one wallet. Pass its 3-letter currency code. `RC 19` means you have no wallet in that currency.
 
 ```console
-$ bilrs balance
+$ bilrs balance USD
 Balance
 {
   "ResponseCode": "00",
